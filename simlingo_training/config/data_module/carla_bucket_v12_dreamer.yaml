@@ -1,0 +1,55 @@
+defaults:
+  - driving
+
+train_partitions:
+  all: 0.082
+  # acceleration
+  acceleration_negative_5: 0.03  # smaller than -5 m/s^2  -> -20 AND -5
+  acceleration_negative_1: 0.03  # between -1 and -5 m/s^2 -> -1
+  acceleration_positive_1: 0.03  # between 1 and 5 m/s^2 -> 5
+  acceleration_positive_5: 0.03  # larger than 5 m/s^2 -> 20
+  acceleration_1: 0.05
+  brake: 0.06
+  # lateral control
+  lateral_control_1_2: 0.12  # wp diff in y dir larger than 0.1 and smaller than 1 -> 1
+  lateral_control_higher_5: 0.12  # wp diff in y dir larger than 5 -> 5 AND 1000000
+  lateral_control_0.1: 0.05
+  # stop / slow scenarios
+  target_speed_0.5: 0.08
+  start_from_stop: 0.07
+  start_from_stop_old: 0.03
+  # junctions and traffic
+  junction: 0.08
+  red_light: 0.05
+  green_light: 0.03
+  stop_sign: 0.04
+  stop_sign_close: 0.04
+  light: 0.03
+  # vehicles and objects
+  vehicle_front: 0.04
+  vehicle_side: 0.08
+  vehicle: 0.04
+  leading_object_vehicle: 0.09
+  leading_object_traffic.stop: 0.07
+  leading_object_traffic.traffic_light: 0.07
+  leading_object_walker: 0.05
+  leading_object_static.prop.trafficwarning: 0.02
+  walker_hazard: 0.03
+  vehicle_dissapears: 0.01
+  # route and environment
+  changed_route: 0.08
+  parkinglane: 0.008
+  # speed limits
+  speed_limit_13.88888888888889: 0.04
+  speed_limit_22.22222222222222: 0.03
+  speed_limit_27.77777777777778: 0.03
+  speed_limit_33.333333333333336: 0.03
+  # target speeds
+  target_speed_5: 0.03
+  target_speed_10: 0.04
+  target_speed_15: 0.02
+  target_speed_20: 0.02
+  target_speed_25: 0.02
+
+train_partitions_dreamer:
+  all: 1.0

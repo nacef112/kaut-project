@@ -1,0 +1,89 @@
+{
+  "_doc": "Counterfactual Scene-Graph Reasoning (CSR) templates. CSR-B = relational scene-graph CoT (b_*). CSR-A = counterfactual model-vs-expert (a_*). Placeholders: <AGENTS> (joined per-agent phrases), <AGENT>, <PRIORITY_AGENT>, <GAP> (e.g. '14 m'), <MOTION> (e.g. 'closing at 4.1 m/s, ~3.4 s to reach me' | 'moving away' | 'nearly stationary'), <APPROACH> ('approaching the junction from the right' etc.), <ACTION> (route action clause), <MODEL_ACTION>, <EXPERT_ACTION>, <CAUSE>, <CONSEQUENCE>. Right-of-way conclusion in b_decision_* is EXPERT-ANCHORED (taken from the privileged expert's revealed yield target / future speed), not asserted from geometry.",
+
+  "b_agent_phrase": [
+    "the <AGENT> <GAP> away, <APPROACH>, <MOTION>",
+    "the <AGENT> <APPROACH>, <GAP> off and <MOTION>",
+    "the <AGENT>, <GAP> away and <APPROACH>, <MOTION>"
+  ],
+
+  "b_observe": [
+    "I see <AGENTS>.",
+    "Ahead I have <AGENTS>.",
+    "In the scene: <AGENTS>."
+  ],
+
+  "b_decision_yield": [
+    "The <PRIORITY_AGENT> has right of way, so I must let it clear first.",
+    "The <PRIORITY_AGENT> has priority here; I yield to it before moving.",
+    "I do not have priority over the <PRIORITY_AGENT>, so I wait for it."
+  ],
+
+  "b_decision_go": [
+    "The way is clear enough to proceed.",
+    "No one has priority over me now, so I can go.",
+    "The gap is safe, so I proceed."
+  ],
+
+  "b_action_turn_left": [
+    "Then turn left into the gap.",
+    "Then complete the left turn."
+  ],
+  "b_action_turn_right": [
+    "Then turn right into the gap.",
+    "Then complete the right turn."
+  ],
+  "b_action_merge": [
+    "Then merge into the gap behind it.",
+    "Then take the gap and merge."
+  ],
+  "b_action_go": [
+    "Then accelerate and go.",
+    "Then move off and follow the route."
+  ],
+  "b_action_yield_stop": [
+    "Slow down and give way.",
+    "Ease off and let it pass."
+  ],
+  "b_action_follow": [
+    "Keep a safe gap behind it.",
+    "Follow it at a safe distance."
+  ],
+
+  "a_prefix": [
+    "I <MODEL_ACTION>, but <CAUSE>.",
+    "I was about to <MODEL_ACTION>, yet <CAUSE>."
+  ],
+  "a_consequence": [
+    "That <CONSEQUENCE>.",
+    "Doing so <CONSEQUENCE>."
+  ],
+  "a_correct": [
+    "The correct action is to <EXPERT_ACTION>.",
+    "Instead I should <EXPERT_ACTION>.",
+    "The right move is to <EXPERT_ACTION>."
+  ],
+
+  "a_model_action": {
+    "stopped": ["stayed stopped", "kept braking", "remained still"],
+    "braking": ["braked", "slowed down", "eased off the throttle"],
+    "going": ["kept going", "held my speed", "accelerated"],
+    "drifting": ["drifted off my lane", "let the car wander off the lane"]
+  },
+  "a_expert_action": {
+    "go": ["accelerate and take the gap now", "move off and proceed", "accelerate through"],
+    "yield": ["slow down and give way", "yield and wait for it to clear", "brake and let it pass"],
+    "brake": ["brake now to avoid the <AGENT>", "stop to avoid hitting the <AGENT>"],
+    "steer_back": ["steer back to the centre of the lane", "correct back onto the lane"]
+  },
+  "a_consequence_text": {
+    "timeout": ["blocks the flow and will time out", "leaves me stuck and blocking traffic"],
+    "collision": ["risks a collision with the <AGENT>", "would let me hit the <AGENT>"],
+    "off_route": ["takes me off the route", "drifts me out of the lane"]
+  },
+  "a_cause_text": {
+    "clear": ["the way ahead is clear — the <AGENT> is <GAP> away and <MOTION>", "the gap is open, the <AGENT> is <GAP> off and <MOTION>"],
+    "closing": ["the <AGENT> is <GAP> away and <MOTION>", "the <AGENT> ahead is <GAP> off, <MOTION>"],
+    "priority": ["the <PRIORITY_AGENT> has priority and is <GAP> away, <MOTION>"]
+  }
+}

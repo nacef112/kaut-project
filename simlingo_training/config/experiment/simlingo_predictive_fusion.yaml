@@ -1,0 +1,154 @@
+# @package _global_
+defaults:
+  - /data_module: carla_bucket_v12_dreamer
+  - /model/vision_model: vlm
+  - /data_module/base_dataset: dataset
+
+# Fine-tune from RenzKa/simlingo epoch=013 (ORIGINAL simlingo — NO video/temporal encoder).
+# PREDICTIVE fusion (final proposal): the InternViT tokens are the QUERY of a two-stage
+# cross-attention. Only TWO branches are added on top of stock SimLingo:
+#   - Stage 1 (current-scene grounding): KV = 360° LiDAR -> BEV histogram tokens.
+#   - Stage 2 (future-scene grounding):  KV = DeltaTok-decoded predicted-future embeddings
+#       x_hat_{t+1} (frozen tokenizer + trained Predictor forecasts the next delta token
+#       WITHOUT seeing the future frame). NO Q-Former.
+# The enriched vision tokens replace the <IMG_CONTEXT> slots in place -> LLM. There are NO
+# <MOTION_CONTEXT> tokens. ViT / Qwen / GPS (target_point) / language command are unchanged
+# stock SimLingo. An auxiliary MSE world-model loss trains the Predictor against the
+# teacher-forced real future delta token (frozen-DeltaTok target), available in training.
+
+model:
+  lr: 5e-6
+  predict_route_as_wps: True
+  speed_wps_mode: 2d
+  loss_weights:
+    language_loss: 1.0
+    route_loss: 1.0
+    speed_wps_loss: 1.0
+  language_model:
+    variant: 'OpenGVLab/InternVL2-1B'
+    lora: True
+    lora_alpha: 64
+    lora_r: 32
+    lora_dropout: 0.1
+  vision_model:
+    variant: 'OpenGVLab/InternVL2-1B'
+  # No video / temporal encoder, no lidar-camera fusion, no tri-modal Q-Former.
+  use_arc4rc_encoder: False
+  use_dinov2b_encoder: False
+  use_lidar_fusion: False
+  use_trimodal_fusion: False
+  # Predictive fusion (BEV Stage-1 KV + DeltaTok-forecast Stage-2 KV)
+  use_predictive_fusion: True
+  fusion_in_channels: 1             # BEV channels (match lidar_bev_use_ground_plane=False)
+  # Modality (fusion) dropout: per-sample prob of withholding BEV+forecast fusion during
+  # TRAINING so the target-point/command path is forced to learn (fusion made the goal
+  # causally inert: 0/57 turn-flips). 0.0 = off. Eval unaffected.
+  fusion_dropout_prob: 0.3
+  pred_stage1_layers: 2             # vision x BEV cross-attention blocks (current scene)
+  pred_stage2_layers: 2             # vision x predicted-future cross-attention blocks
+  pred_predictor_layers: 6          # DeltaTok Predictor depth (trained from scratch)
+  pred_predictor_heads: 12          # DeltaTok Predictor attention heads
+  pred_world_loss_weight: 0.2       # aux MSE: forecast delta vs teacher-forced future delta
+  deltatok_ckpt: "/home/mbarekn/projects/autoflow_project/simlingo-ref-for-revision/runs/deltatok/gxzdclsa/checkpoints/best_b2dheldout.ckpt"
+  deltatok_backbone: "facebook/dinov3-vitb16-pretrain-lvd1689m"   # gated; override via DINOV3_BACKBONE env / local path
+  deltatok_frame_size: 512
+  head_lr: 5e-5
+
+data_module:
+  batch_size: 5
+  num_workers: 8
+  train_partitions:
+    all: 0.05
+    acceleration_negative_5: 0.02
+    acceleration_negative_1: 0.02
+    acceleration_positive_1: 0.02
+    acceleration_positive_5: 0.02
+    acceleration_1: 0.03
+    brake: 0.04
+    lateral_control_1_2: 0.08
+    lateral_control_higher_5: 0.08
+    lateral_control_0.1: 0.03
+    target_speed_0.5: 0.05
+    start_from_stop: 0.05
+    start_from_stop_old: 0.02
+    junction: 0.18
+    red_light: 0.06
+    green_light: 0.14
+    stop_sign: 0.04
+    stop_sign_close: 0.04
+    light: 0.10
+    vehicle_front: 0.03
+    vehicle_side: 0.05
+    vehicle: 0.03
+    leading_object_vehicle: 0.06
+    leading_object_traffic.stop: 0.05
+    leading_object_traffic.traffic_light: 0.10
+    leading_object_walker: 0.04
+    leading_object_static.prop.trafficwarning: 0.02
+    walker_hazard: 0.02
+    vehicle_dissapears: 0.01
+    changed_route: 0.05
+    parkinglane: 0.005
+    speed_limit_13.88888888888889: 0.03
+    speed_limit_22.22222222222222: 0.02
+    speed_limit_27.77777777777778: 0.02
+    speed_limit_33.333333333333336: 0.02
+    target_speed_5: 0.02
+    target_speed_10: 0.03
+    target_speed_15: 0.01
+    target_speed_20: 0.01
+    target_speed_25: 0.01
+  train_partitions_dreamer:
+    all: 1.0
+  base_dataset:
+    data_path: database/simlingo
+    bucket_path: database/simlingo
+    pred_len: 11
+    cut_bottom_quarter: True
+    use_commentary: True
+    use_qa: True
+    qa_augmentation: True
+    img_shift_augmentation: True
+    img_shift_augmentation_prob: 0.5
+    route_as: target_point_command
+    use_lmdrive_commands: True
+    use_old_towns: True
+    use_town13: True
+    use_safety_flag: True
+    hist_len: 1
+    use_arc4rc_encoder: False
+    use_dinov2b_encoder: False
+    # Mirror so the datamodule emits ZERO motion placeholders (no <MOTION_CONTEXT>)
+    use_predictive_fusion: True
+    # LiDAR BEV histogram -> Stage-1 cross-attention KV
+    load_lidar_bev: True
+    lidar_bev_range: 32.0
+    lidar_bev_pixels_per_meter: 4.0      # -> 256 x 256
+    lidar_bev_hist_max: 5
+    lidar_bev_split_height: 0.2
+    lidar_bev_use_ground_plane: False    # 1 channel (match model.fusion_in_channels=1)
+    # DeltaTok context window: T frames ending at F_t for the forecaster (Predictor) input
+    load_delta_frames: True
+    num_context_frames: 4                # T context frames (oldest -> F_t)
+    delta_frame_gap: 1                   # 1 saved frame ≈ 0.25 s ≈ DeltaTok's delta (recon sweep: gap=1 best)
+    delta_frame_size: 512
+    # Future pair (F_t, F_{t+gap}) -> teacher-forced target for the predictive world-model loss
+    load_future_delta_frames: True
+
+# Modality-dropout fine-tune: warm-start (weights only, resume=False) from the converged
+# predictive-fusion step=125000 checkpoint; 5 epochs with fusion_dropout_prob=0.3 to force the
+# goal/command path to learn. (Original run trained from RenzKa epoch=013 — path kept below.)
+# checkpoint: ".../RenzKa_simlingo/.../epoch=013.ckpt/pytorch_model.pt"   # original base
+checkpoint: "/home/mbarekn/projects/autoflow_project/simlingo-pred/simlingo/outputs/2026_06_24_13_31_52_simlingo_predictive_fusion/checkpoints/step=125000.ckpt"
+
+max_epochs: 5
+val_every_n_epochs: 2
+strategy: ddp
+gpus: 4
+seed: 42
+name: simlingo_predictive_fusion
+resume: False
+
+hydra:
+  run:
+    dir: outputs/${wandb_name}_${name}

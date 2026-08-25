@@ -1,0 +1,15 @@
+# CoT-ONLY data module. A separate GROUP file rather than an override block in the experiment,
+# because Hydra MERGES dicts: an experiment that lists `train_partitions: {all: 1.0}` still
+# inherits carla_bucket_v12_dreamer's 41 bucket weights (observed -- bucket datasets were built),
+# and the epoch is then min_i(len_i / w_i), which a sparse bucket collapses after CoT filtering.
+defaults:
+  - driving
+
+# One partition == one pass over the (already CoT-filtered) index.
+train_partitions:
+  all: 1.0
+
+# Dreamer counterfactual data is a DIFFERENT supervision signal and datamodule.py weights it 50/50
+# against driving. "Only that dataset" means it must be off, not down-weighted.
+dreamer_dataset: null
+train_partitions_dreamer: null
